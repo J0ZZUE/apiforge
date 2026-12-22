@@ -11,7 +11,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { SEED_ORGANIZATIONS } from './data/seedOrganizations';
-import type { OrganizationData, RequestLogItem } from './data/types';
+import type { Lifecycle, OrganizationData, RequestLogItem } from './data/types';
 import { CommandPalette, type CommandItem } from './components/CommandPalette';
 import { RequestInspectorDrawer } from './components/RequestInspectorDrawer';
 import { DashboardView } from './views/admin/DashboardView';
@@ -23,6 +23,13 @@ import { DeveloperPortalView } from './views/portal/DeveloperPortalView';
 type Surface = 'admin' | 'portal';
 type AdminTab = 'overview' | 'services' | 'keys' | 'policies';
 type Theme = 'dark' | 'light';
+
+const TAB_LABELS: Record<AdminTab, string> = {
+  overview: 'Overview',
+  services: 'Services & OpenAPI',
+  keys: 'Consumers & Keys',
+  policies: 'Policies & Audit',
+};
 
 export function App() {
   const [orgs, setOrgs] = useState<OrganizationData[]>(SEED_ORGANIZATIONS);
@@ -37,6 +44,9 @@ export function App() {
     () => orgs.find((o) => o.id === activeOrgId) ?? orgs[0],
     [orgs, activeOrgId]
   );
+
+  const activeKeysCount = activeOrg.apiKeys.filter((k) => k.status === 'ACTIVE').length;
+  const issueCount = activeOrg.recentRequests.filter((r) => r.statusCode >= 400).length;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -85,6 +95,54 @@ export function App() {
           action: 'SERVICE_REGISTERED',
           actor: 'admin@apiforge.dev',
           resource: slug,
+          timestamp: new Date().toISOString(),
+        },
+        ...org.auditLogs,
+      ],
+    }));
+  };
+
+  const handleChangeLifecycle = (serviceId: string, versionId: string, lifecycle: Lifecycle) => {
+    updateActiveOrg((org) => {
+      const svc = org.services.find((s) => s.id === serviceId);
+      const ver = svc?.versions.find((v) => v.id === versionId);
+      return {
+        ...org,
+        services: org.services.map((s) =>
+          s.id === serviceId
+            ? {
+                ...s,
+                versions: s.versions.map((v) => (v.id === versionId ? { ...v, lifecycle } : v)),
+              }
+            : s
+        ),
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            action: 'VERSION_LIFECYCLE_UPDATED',
+            actor: 'admin@apiforge.dev',
+            resource: `${svc?.slug ?? serviceId}/${ver?.versionTag ?? versionId} → ${lifecycle}`,
+            timestamp: new Date().toISOString(),
+          },
+          ...org.auditLogs,
+        ],
+      };
+    });
+  };
+
+  const handleAddPolicy = (name: string, type: 'RATE_LIMIT' | 'QUOTA', rule: string) => {
+    updateActiveOrg((org) => ({
+      ...org,
+      policies: [
+        { id: `pol-${Date.now()}`, name, type, rule, usagePct: 0 },
+        ...org.policies,
+      ],
+      auditLogs: [
+        {
+          id: `aud-${Date.now()}`,
+          action: 'POLICY_CREATED',
+          actor: 'admin@apiforge.dev',
+          resource: name,
           timestamp: new Date().toISOString(),
         },
         ...org.auditLogs,
@@ -158,11 +216,27 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <header
-        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b"
+        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b sticky top-0 z-30"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex items-center gap-3">
-          <span className="text-base font-semibold tracking-tight">APIForge</span>
+          <div className="flex items-center gap-2">
+            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+              <defs>
+                <linearGradient id="afMark" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="100%" stopColor="#34d399" />
+                </linearGradient>
+              </defs>
+              <rect width="32" height="32" rx="8" fill="url(#afMark)" />
+              <path d="M9 16 L15 10 L21 16 L15 22 Z" fill="none" stroke="#082f49" strokeWidth="2.4" strokeLinejoin="round" />
+              <circle cx="23" cy="16" r="2.6" fill="#082f49" />
+            </svg>
+            <span className="text-base font-bold tracking-tight">APIForge</span>
+          </div>
+
+          <span style={{ color: 'var(--border-hover)' }} aria-hidden="true">/</span>
+
           <select
             aria-label="Active organization"
             value={activeOrg.id}
@@ -170,7 +244,7 @@ export function App() {
               setActiveOrgId(e.target.value);
               setInspectedRequest(null);
             }}
-            className="text-xs px-2.5 py-1.5 rounded-md border font-medium"
+            className="text-xs px-2.5 py-1.5 rounded-lg border font-medium"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               borderColor: 'var(--border-hairline)',
@@ -183,8 +257,9 @@ export function App() {
               </option>
             ))}
           </select>
+
           <span
-            className="tabular-mono text-[10px] font-semibold px-2 py-0.5 rounded border"
+            className="hidden sm:inline-flex tabular-mono text-[10px] font-semibold px-2 py-0.5 rounded border"
             style={{
               borderColor: 'var(--status-warn)',
               color: 'var(--status-warn)',
@@ -199,43 +274,52 @@ export function App() {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs border cursor-pointer"
-            style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
+            style={{
+              borderColor: 'var(--border-hairline)',
+              backgroundColor: 'var(--bg-elevated)',
+              color: 'var(--text-secondary)',
+            }}
           >
             <Command className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="tabular-mono">⌘K</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setSurface('admin')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border cursor-pointer"
-            style={{
-              borderColor: surface === 'admin' ? 'var(--accent-primary)' : 'var(--border-hairline)',
-              backgroundColor: surface === 'admin' ? 'var(--bg-elevated)' : 'transparent',
-              color: 'var(--text-primary)',
-            }}
+
+          <div
+            className="flex items-center p-0.5 rounded-lg border"
+            style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-elevated)' }}
           >
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            Admin Console
-          </button>
-          <button
-            type="button"
-            onClick={() => setSurface('portal')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border cursor-pointer"
-            style={{
-              borderColor: surface === 'portal' ? 'var(--accent-primary)' : 'var(--border-hairline)',
-              backgroundColor: surface === 'portal' ? 'var(--bg-elevated)' : 'transparent',
-              color: 'var(--text-primary)',
-            }}
-          >
-            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            Developer Portal
-          </button>
+            <button
+              type="button"
+              onClick={() => setSurface('admin')}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer"
+              style={{
+                backgroundColor: surface === 'admin' ? 'var(--bg-surface)' : 'transparent',
+                color: surface === 'admin' ? 'var(--text-primary)' : 'var(--text-secondary)',
+              }}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              Admin Console
+            </button>
+            <button
+              type="button"
+              onClick={() => setSurface('portal')}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer"
+              style={{
+                backgroundColor: surface === 'portal' ? 'var(--bg-surface)' : 'transparent',
+                color: surface === 'portal' ? 'var(--text-primary)' : 'var(--text-secondary)',
+              }}
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              Developer Portal
+            </button>
+          </div>
+
           <button
             type="button"
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-            className="p-1.5 rounded-md border cursor-pointer"
+            className="p-1.5 rounded-lg border cursor-pointer"
             style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -246,19 +330,82 @@ export function App() {
       <div className="flex-1 flex flex-col md:flex-row">
         {surface === 'admin' && (
           <aside
-            className="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r p-3 flex md:flex-col gap-1 overflow-x-auto"
+            className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r p-3.5 flex md:flex-col justify-between gap-4 overflow-x-auto"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
           >
-            <SideNavBtn active={adminTab === 'overview'} onClick={() => setAdminTab('overview')} icon={<Activity className="w-4 h-4" />} label="Overview" />
-            <SideNavBtn active={adminTab === 'services'} onClick={() => setAdminTab('services')} icon={<Server className="w-4 h-4" />} label="Services & OpenAPI" />
-            <SideNavBtn active={adminTab === 'keys'} onClick={() => setAdminTab('keys')} icon={<KeyRound className="w-4 h-4" />} label="Consumers & Keys" />
-            <SideNavBtn active={adminTab === 'policies'} onClick={() => setAdminTab('policies')} icon={<SlidersHorizontal className="w-4 h-4" />} label="Policies & Audit" />
+            <div className="flex md:flex-col gap-4">
+              <div className="flex md:flex-col gap-1">
+                <div className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Observability
+                </div>
+                <SideNavBtn
+                  active={adminTab === 'overview'}
+                  onClick={() => setAdminTab('overview')}
+                  icon={<Activity className="w-4 h-4" />}
+                  label="Overview"
+                  count={issueCount > 0 ? issueCount : undefined}
+                  countTone="warn"
+                />
+              </div>
+
+              <div className="flex md:flex-col gap-1">
+                <div className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Governance
+                </div>
+                <SideNavBtn
+                  active={adminTab === 'services'}
+                  onClick={() => setAdminTab('services')}
+                  icon={<Server className="w-4 h-4" />}
+                  label="Services & OpenAPI"
+                  count={activeOrg.services.length}
+                />
+                <SideNavBtn
+                  active={adminTab === 'keys'}
+                  onClick={() => setAdminTab('keys')}
+                  icon={<KeyRound className="w-4 h-4" />}
+                  label="Consumers & Keys"
+                  count={activeKeysCount}
+                />
+              </div>
+
+              <div className="flex md:flex-col gap-1">
+                <div className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  Security
+                </div>
+                <SideNavBtn
+                  active={adminTab === 'policies'}
+                  onClick={() => setAdminTab('policies')}
+                  icon={<SlidersHorizontal className="w-4 h-4" />}
+                  label="Policies & Audit"
+                  count={activeOrg.policies.length}
+                />
+              </div>
+            </div>
+
+            <div
+              className="hidden md:block rounded-xl border p-3.5 text-[11px] space-y-1.5"
+              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
+            >
+              <div className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--status-ok)' }}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--status-ok)' }} />
+                System Status
+              </div>
+              <div className="tabular-mono flex justify-between" style={{ color: 'var(--text-secondary)' }}>
+                <span>Data Plane</span><span>Netty</span>
+              </div>
+              <div className="tabular-mono flex justify-between" style={{ color: 'var(--text-secondary)' }}>
+                <span>Isolation</span><span>PG18 RLS</span>
+              </div>
+              <div className="tabular-mono flex justify-between" style={{ color: 'var(--text-secondary)' }}>
+                <span>Rate Limit</span><span>Valkey 8</span>
+              </div>
+            </div>
           </aside>
         )}
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-5 py-6">
           <h1 className="sr-only">
-            {surface === 'admin' ? 'Admin Console' : 'Developer Portal'}
+            {surface === 'admin' ? `Admin Console — ${TAB_LABELS[adminTab]}` : 'Developer Portal'}
           </h1>
 
           {surface === 'portal' ? (
@@ -266,7 +413,11 @@ export function App() {
           ) : adminTab === 'overview' ? (
             <DashboardView org={activeOrg} onInspectRequest={setInspectedRequest} />
           ) : adminTab === 'services' ? (
-            <ServicesView org={activeOrg} onAddService={handleAddService} />
+            <ServicesView
+              org={activeOrg}
+              onAddService={handleAddService}
+              onChangeLifecycle={handleChangeLifecycle}
+            />
           ) : adminTab === 'keys' ? (
             <KeysAndConsumersView
               org={activeOrg}
@@ -274,7 +425,7 @@ export function App() {
               onRevokeKey={handleRevokeKey}
             />
           ) : (
-            <PoliciesAndAuditView org={activeOrg} />
+            <PoliciesAndAuditView org={activeOrg} onAddPolicy={handleAddPolicy} />
           )}
         </main>
       </div>
@@ -290,24 +441,41 @@ function SideNavBtn({
   onClick,
   icon,
   label,
+  count,
+  countTone,
 }: {
   active: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
+  count?: number;
+  countTone?: 'warn';
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer text-left"
+      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer text-left"
       style={{
         backgroundColor: active ? 'var(--accent-primary-bg)' : 'transparent',
         color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
       }}
     >
-      {icon}
-      {label}
+      <span className="flex items-center gap-2.5">
+        {icon}
+        {label}
+      </span>
+      {count !== undefined && (
+        <span
+          className="tabular-mono text-[10px] font-semibold px-1.5 py-0.5 rounded"
+          style={{
+            backgroundColor: countTone === 'warn' ? 'var(--status-error-bg)' : 'var(--bg-elevated)',
+            color: countTone === 'warn' ? 'var(--status-error)' : 'var(--text-secondary)',
+          }}
+        >
+          {count}
+        </span>
+      )}
     </button>
   );
 }

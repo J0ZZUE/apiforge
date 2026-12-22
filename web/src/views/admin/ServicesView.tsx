@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { GitCompare, Plus } from 'lucide-react';
-import type { OrganizationData } from '../../data/types';
+import type { Lifecycle, OrganizationData } from '../../data/types';
 import { LifecycleBadge, MethodBadge } from '../../components/MethodBadge';
 
 interface ServicesViewProps {
   org: OrganizationData;
   onAddService: (name: string, slug: string, upstreamUrl: string) => void;
+  onChangeLifecycle: (serviceId: string, versionId: string, lifecycle: Lifecycle) => void;
 }
 
 const BLOCKED_HOSTS = ['localhost', '127.0.0.1', '169.254.169.254', '[::1]'];
+const LIFECYCLES: Lifecycle[] = ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED'];
 
-export function ServicesView({ org, onAddService }: ServicesViewProps) {
+export function ServicesView({ org, onAddService, onChangeLifecycle }: ServicesViewProps) {
   const [name, setName] = useState('');
   const [upstreamUrl, setUpstreamUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export function ServicesView({ org, onAddService }: ServicesViewProps) {
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <Plus className="w-4 h-4" aria-hidden="true" />
+          <Plus className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
           Register Service (Anti-SSRF validated)
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -78,7 +80,7 @@ export function ServicesView({ org, onAddService }: ServicesViewProps) {
           />
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg text-sm font-medium cursor-pointer"
+            className="px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer"
             style={{ backgroundColor: 'var(--accent-primary)', color: 'var(--accent-primary-fg)' }}
           >
             Register Service
@@ -117,19 +119,38 @@ export function ServicesView({ org, onAddService }: ServicesViewProps) {
                   className="rounded-lg border p-4 space-y-3"
                   style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="tabular-mono text-sm font-semibold">{ver.versionTag}</span>
                       <LifecycleBadge lifecycle={ver.lifecycle} />
                     </div>
-                    <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {ver.endpoints.length} endpoints
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <label className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                        Lifecycle:
+                      </label>
+                      <select
+                        aria-label={`Lifecycle for ${service.slug} ${ver.versionTag}`}
+                        value={ver.lifecycle}
+                        onChange={(e) => onChangeLifecycle(service.id, ver.id, e.target.value as Lifecycle)}
+                        className="tabular-mono text-xs px-2 py-1 rounded border"
+                        style={{
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-hairline)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        {LIFECYCLES.map((lc) => (
+                          <option key={lc} value={lc}>
+                            {lc}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <ul className="space-y-1.5">
                     {ver.endpoints.map((ep) => (
-                      <li key={ep.id} className="flex items-center gap-3 text-xs">
+                      <li key={ep.id} className="flex flex-wrap items-center gap-3 text-xs">
                         <MethodBadge method={ep.method} />
                         <span className="tabular-mono font-medium">{ep.path}</span>
                         <span style={{ color: 'var(--text-secondary)' }}>{ep.summary}</span>

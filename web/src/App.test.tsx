@@ -5,7 +5,7 @@ import { App } from './App';
 describe('App', () => {
   it('switches between Admin Console and Developer Portal and runs Playground', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Admin Console' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Admin Console/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Developer Portal' }));
     expect(screen.getByRole('heading', { name: 'Developer Portal' })).toBeInTheDocument();
@@ -23,6 +23,21 @@ describe('App', () => {
     expect(screen.getByText(/84,210/)).toBeInTheDocument();
   });
 
+  it('filters Recent Requests by status code', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: '5XX' }));
+    expect(screen.getByText('/gw/acme/orders/v1/orders/ord_8912a')).toBeInTheDocument();
+    expect(screen.queryByText('/gw/acme/orders/v1/orders?limit=20')).not.toBeInTheDocument();
+  });
+
+  it('updates version lifecycle in Services & OpenAPI', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Services & OpenAPI/ }));
+    const select = screen.getByLabelText('Lifecycle for orders v2');
+    fireEvent.change(select, { target: { value: 'PUBLISHED' } });
+    expect((select as HTMLSelectElement).value).toBe('PUBLISHED');
+  });
+
   it('opens and closes Command Palette', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '⌘K' }));
@@ -34,7 +49,7 @@ describe('App', () => {
 
   it('creates an API key with one-time reveal and revokes it', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Consumers & Keys' }));
+    fireEvent.click(screen.getByRole('button', { name: /Consumers & Keys/ }));
 
     fireEvent.change(screen.getByPlaceholderText(/Key label/), { target: { value: 'ci-runner-key' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create API Key' }));
