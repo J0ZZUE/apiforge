@@ -20,7 +20,10 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Run Maven verify
-        run: ./mvnw -B verify
+        run: |
+          sed -i 's/\r$//' mvnw
+          chmod +x mvnw
+          ./mvnw -B verify
 
   web:
     runs-on: ubuntu-latest
