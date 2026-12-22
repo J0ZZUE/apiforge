@@ -20,7 +20,7 @@
     <img src="https://img.shields.io/badge/Valkey-8%20(BSD--3)-38BDF8?style=flat-square" alt="Valkey 8 BSD-3" />
     <img src="https://img.shields.io/badge/React-19-2563EB?style=flat-square&logo=react&logoColor=white" alt="React 19" />
     <img src="https://img.shields.io/badge/Backend%20Tests-11%2F11%20passing-10B981?style=flat-square" alt="Backend tests passing" />
-    <img src="https://img.shields.io/badge/Frontend%20Vitest-5%2F5%20passing-10B981?style=flat-square" alt="Frontend tests passing" />
+    <img src="https://img.shields.io/badge/Frontend%20Vitest-7%2F7%20passing-10B981?style=flat-square" alt="Frontend tests passing" />
     <img src="https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square" alt="MIT License" />
   </p>
 
@@ -76,13 +76,19 @@ Managing multiple APIs often fragments across unmonitored gateways, stale OpenAP
 
 ## Visual Tour
 
+### Zero-Trust Sign In & Workspace Provisioning
+
+<p align="center">
+  <img src="docs/screenshots/auth-dark.png" alt="APIForge Sign In and Registration screen with demo quick access and security card" width="100%" />
+</p>
+
 ### Request Inspector with Automatic Redaction & RFC 9457
 
 <p align="center">
   <img src="docs/screenshots/inspector-dark.png" alt="APIForge Request Inspector Drawer showing redacted headers and RFC 9457 error detail" width="100%" />
 </p>
 
-Real screenshots captured via **headless Microsoft Edge (`1440x900`)** against the production `web/` build (`SYNTHETIC DEMO DATA`):
+Real Retina **`2x` (`1440x900`)** screenshots captured via **headless Microsoft Edge** against the production `web/` build (`SYNTHETIC DEMO DATA`):
 
 <table>
   <tr>
@@ -115,6 +121,14 @@ Real screenshots captured via **headless Microsoft Edge (`1440x900`)** against t
 
 ## Real Test Evidence
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/tests-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/tests-light.svg" />
+    <img alt="APIForge verified test evidence summary" src="docs/tests-dark.svg" width="100%" />
+  </picture>
+</p>
+
 | Verification | Status | Evidence |
 | :--- | :---: | :--- |
 | **`shared-kernel` (JUnit 5)** | `PASSED` | `6/6` tests passing (`SecretRedactorTest`, `SsrfGuardTest`). |
@@ -123,7 +137,7 @@ Real screenshots captured via **headless Microsoft Edge (`1440x900`)** against t
 | **`telemetry-worker` (JUnit 5)** | `PASSED` | `2/2` tests passing (`ApiHealthScoreCalculatorTest`, `TelemetryBatchProcessorTest`). |
 | **Maven Reactor (`.\mvnw.cmd -B -o test`)** | `PASSED` | **`BUILD SUCCESS`** across all 5 modules (`37.7 s`, Java `25.0.3+9-LTS`). |
 | **Frontend (`tsc --noEmit` + `vite build`)** | `PASSED` | `0` TypeScript errors; production bundle built (`8.76 s`). |
-| **Frontend (`vitest --run`)** | `PASSED` | **`5/5`** tests passing (`App.test.tsx`). |
+| **Frontend (`vitest --run`)** | `PASSED` | **`7/7`** tests passing (`App.test.tsx`). |
 | **Live Docker / `k6` / Testcontainers** | `NOT RUN` | Compose, hardened Dockerfiles, K8s HPA, Terraform, and `k6` script ready; pending active Docker daemon. |
 
 ---

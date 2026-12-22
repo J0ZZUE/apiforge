@@ -20,7 +20,7 @@
     <img src="https://img.shields.io/badge/Valkey-8%20(BSD--3)-38BDF8?style=flat-square" alt="Valkey 8 BSD-3" />
     <img src="https://img.shields.io/badge/React-19-2563EB?style=flat-square&logo=react&logoColor=white" alt="React 19" />
     <img src="https://img.shields.io/badge/Backend%20Tests-11%2F11%20passing-10B981?style=flat-square" alt="Backend tests passing" />
-    <img src="https://img.shields.io/badge/Frontend%20Vitest-5%2F5%20passing-10B981?style=flat-square" alt="Frontend tests passing" />
+    <img src="https://img.shields.io/badge/Frontend%20Vitest-7%2F7%20passing-10B981?style=flat-square" alt="Frontend tests passing" />
     <img src="https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square" alt="MIT License" />
   </p>
 
@@ -122,13 +122,19 @@ Administrar múltiples APIs suele fracturarse entre gateways sin observabilidad,
 
 ## Recorrido visual
 
+### Acceso Zero-Trust y seguridad desde el primer píxel
+
+<p align="center">
+  <img src="docs/screenshots/auth-dark.png" alt="Pantalla de Login y Registro de APIForge con medidor de fortaleza, acceso rápido demo y tarjeta de aislamiento" width="100%" />
+</p>
+
 ### Request Inspector con redacción automática y RFC 9457
 
 <p align="center">
   <img src="docs/screenshots/inspector-dark.png" alt="Request Inspector Drawer en APIForge mostrando cabeceras redactadas y detalle RFC 9457" width="100%" />
 </p>
 
-Capturas reales ejecutadas en **Microsoft Edge headless (`1440x900`)** sobre el build de producción de `web/` con datos sintéticos etiquetados (`SYNTHETIC DEMO DATA`):
+Capturas reales Retina **`2x` (`1440x900`)** ejecutadas en **Microsoft Edge headless** sobre el build de producción de `web/` con datos sintéticos etiquetados (`SYNTHETIC DEMO DATA`):
 
 <table>
   <tr>
@@ -161,6 +167,14 @@ Capturas reales ejecutadas en **Microsoft Edge headless (`1440x900`)** sobre el 
 
 ## Evidencia real de pruebas
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/tests-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/tests-light.svg" />
+    <img alt="Resumen visual de pruebas reales verificadas en APIForge" src="docs/tests-dark.svg" width="100%" />
+  </picture>
+</p>
+
 | Suite / Verificación | Estado | Evidencia verificada |
 | :--- | :---: | :--- |
 | **`shared-kernel` (JUnit 5)** | `PASÓ` | `SecretRedactorTest` (2) + `SsrfGuardTest` (4) — **6/6** tests en verde (`4.9 s`). |
@@ -169,7 +183,7 @@ Capturas reales ejecutadas en **Microsoft Edge headless (`1440x900`)** sobre el 
 | **`telemetry-worker` (JUnit 5)** | `PASÓ` | `ApiHealthScoreCalculatorTest`, `TelemetryBatchProcessorTest` — **2/2** tests en verde (`6.9 s`). |
 | **Reactor Maven (`.\mvnw.cmd -B -o test`)** | `PASÓ` | **`BUILD SUCCESS`** en los 5 módulos (`37.7 s`, Java `25.0.3+9-LTS`). |
 | **Frontend (`tsc --noEmit` + `vite build`)** | `PASÓ` | `0` errores TypeScript; bundle de producción generado (`8.76 s`). |
-| **Frontend (`vitest --run`)** | `PASÓ` | **5/5** tests en verde (`App.test.tsx`). |
+| **Frontend (`vitest --run`)** | `PASÓ` | **7/7** tests en verde (`App.test.tsx`). |
 | **Docker Compose / `k6` / Testcontainers en vivo** | `NO EJECUTADA` | Compose, Dockerfiles `non-root`, K8s HPA, Terraform y script `k6` listos; ejecución pendiente de daemon Docker activo. |
 
 ---

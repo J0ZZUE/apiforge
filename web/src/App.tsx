@@ -4,6 +4,7 @@ import {
   BookOpen,
   Command,
   KeyRound,
+  LogOut,
   Moon,
   Server,
   ShieldCheck,
@@ -14,6 +15,8 @@ import { SEED_ORGANIZATIONS } from './data/seedOrganizations';
 import type { Lifecycle, OrganizationData, RequestLogItem } from './data/types';
 import { CommandPalette, type CommandItem } from './components/CommandPalette';
 import { RequestInspectorDrawer } from './components/RequestInspectorDrawer';
+import { ToastContainer, type ToastMessage } from './components/Toast';
+import { AuthView, type AuthSession } from './views/auth/AuthView';
 import { DashboardView } from './views/admin/DashboardView';
 import { ServicesView } from './views/admin/ServicesView';
 import { KeysAndConsumersView } from './views/admin/KeysAndConsumersView';
@@ -32,6 +35,7 @@ const TAB_LABELS: Record<AdminTab, string> = {
 };
 
 export function App() {
+  const [session, setSession] = useState<AuthSession | null>(null);
   const [orgs, setOrgs] = useState<OrganizationData[]>(SEED_ORGANIZATIONS);
   const [activeOrgId, setActiveOrgId] = useState<string>(SEED_ORGANIZATIONS[0].id);
   const [surface, setSurface] = useState<Surface>('admin');
@@ -39,6 +43,15 @@ export function App() {
   const [theme, setTheme] = useState<Theme>('dark');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectedRequest, setInspectedRequest] = useState<RequestLogItem | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const pushToast = (text: string) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { id, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  };
 
   const activeOrg = useMemo(
     () => orgs.find((o) => o.id === activeOrgId) ?? orgs[0],
@@ -53,6 +66,9 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (!session) {
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -61,7 +77,27 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [session]);
+
+  if (!session) {
+    return (
+      <>
+        <AuthView
+          orgs={orgs}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onAuthenticated={(nextSession) => {
+            setSession(nextSession);
+            setActiveOrgId(nextSession.orgId);
+            setSurface('admin');
+            setAdminTab('overview');
+            pushToast(`Signed in as ${nextSession.email}`);
+          }}
+        />
+        <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
+      </>
+    );
+  }
 
   const updateActiveOrg = (updater: (org: OrganizationData) => OrganizationData) => {
     setOrgs((prev) => prev.map((o) => (o.id === activeOrg.id ? updater(o) : o)));
@@ -79,27 +115,17 @@ export function App() {
           upstreamUrl,
           visibility: 'PRIVATE',
           versions: [
-            {
-              id: `ver-${Date.now()}`,
-              versionTag: 'v1',
-              lifecycle: 'DRAFT',
-              endpoints: [],
-            },
+            { id: `ver-${Date.now()}`, versionTag: 'v1', lifecycle: 'DRAFT', endpoints: [] },
           ],
         },
         ...org.services,
       ],
       auditLogs: [
-        {
-          id: `aud-${Date.now()}`,
-          action: 'SERVICE_REGISTERED',
-          actor: 'admin@apiforge.dev',
-          resource: slug,
-          timestamp: new Date().toISOString(),
-        },
+        { id: `aud-${Date.now()}`, action: 'SERVICE_REGISTERED', actor: session.email, resource: slug, timestamp: new Date().toISOString() },
         ...org.auditLogs,
       ],
     }));
+    pushToast(`Service "${name}" registered (Anti-SSRF passed)`);
   };
 
   const handleChangeLifecycle = (serviceId: string, versionId: string, lifecycle: Lifecycle) => {
@@ -120,7 +146,7 @@ export function App() {
           {
             id: `aud-${Date.now()}`,
             action: 'VERSION_LIFECYCLE_UPDATED',
-            actor: 'admin@apiforge.dev',
+            actor: session.email,
             resource: `${svc?.slug ?? serviceId}/${ver?.versionTag ?? versionId} → ${lifecycle}`,
             timestamp: new Date().toISOString(),
           },
@@ -128,26 +154,19 @@ export function App() {
         ],
       };
     });
+    pushToast(`Version lifecycle updated to ${lifecycle}`);
   };
 
   const handleAddPolicy = (name: string, type: 'RATE_LIMIT' | 'QUOTA', rule: string) => {
     updateActiveOrg((org) => ({
       ...org,
-      policies: [
-        { id: `pol-${Date.now()}`, name, type, rule, usagePct: 0 },
-        ...org.policies,
-      ],
+      policies: [{ id: `pol-${Date.now()}`, name, type, rule, usagePct: 0 }, ...org.policies],
       auditLogs: [
-        {
-          id: `aud-${Date.now()}`,
-          action: 'POLICY_CREATED',
-          actor: 'admin@apiforge.dev',
-          resource: name,
-          timestamp: new Date().toISOString(),
-        },
+        { id: `aud-${Date.now()}`, action: 'POLICY_CREATED', actor: session.email, resource: name, timestamp: new Date().toISOString() },
         ...org.auditLogs,
       ],
     }));
+    pushToast(`Policy "${name}" created`);
   };
 
   const handleCreateKey = (name: string, consumerId: string) => {
@@ -171,16 +190,11 @@ export function App() {
         ...org.apiKeys,
       ],
       auditLogs: [
-        {
-          id: `aud-${Date.now()}`,
-          action: 'API_KEY_CREATED',
-          actor: 'admin@apiforge.dev',
-          resource: name,
-          timestamp: new Date().toISOString(),
-        },
+        { id: `aud-${Date.now()}`, action: 'API_KEY_CREATED', actor: session.email, resource: name, timestamp: new Date().toISOString() },
         ...org.auditLogs,
       ],
     }));
+    pushToast(`API key "${name}" issued (one-time reveal)`);
     return fullSecret;
   };
 
@@ -191,17 +205,12 @@ export function App() {
         ...org,
         apiKeys: org.apiKeys.map((k) => (k.id === keyId ? { ...k, status: 'REVOKED' } : k)),
         auditLogs: [
-          {
-            id: `aud-${Date.now()}`,
-            action: 'API_KEY_REVOKED',
-            actor: 'admin@apiforge.dev',
-            resource: target?.name ?? keyId,
-            timestamp: new Date().toISOString(),
-          },
+          { id: `aud-${Date.now()}`, action: 'API_KEY_REVOKED', actor: session.email, resource: target?.name ?? keyId, timestamp: new Date().toISOString() },
           ...org.auditLogs,
         ],
       };
     });
+    pushToast('API key revoked — Pub/Sub invalidation queued');
   };
 
   const commands: CommandItem[] = [
@@ -211,6 +220,7 @@ export function App() {
     { id: 'cmd-policies', label: 'Policies & Audit Log', group: 'Admin', onSelect: () => { setSurface('admin'); setAdminTab('policies'); } },
     { id: 'cmd-portal', label: 'Developer Portal', group: 'Surface', onSelect: () => setSurface('portal') },
     { id: 'cmd-theme', label: `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`, group: 'Preferences', onSelect: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) },
+    { id: 'cmd-logout', label: 'Sign out', group: 'Session', onSelect: () => setSession(null) },
   ];
 
   return (
@@ -245,11 +255,7 @@ export function App() {
               setInspectedRequest(null);
             }}
             className="text-xs px-2.5 py-1.5 rounded-lg border font-medium"
-            style={{
-              backgroundColor: 'var(--bg-elevated)',
-              borderColor: 'var(--border-hairline)',
-              color: 'var(--text-primary)',
-            }}
+            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)', color: 'var(--text-primary)' }}
           >
             {orgs.map((o) => (
               <option key={o.id} value={o.id}>
@@ -260,11 +266,7 @@ export function App() {
 
           <span
             className="hidden sm:inline-flex tabular-mono text-[10px] font-semibold px-2 py-0.5 rounded border"
-            style={{
-              borderColor: 'var(--status-warn)',
-              color: 'var(--status-warn)',
-              backgroundColor: 'var(--status-warn-bg)',
-            }}
+            style={{ borderColor: 'var(--status-warn)', color: 'var(--status-warn)', backgroundColor: 'var(--status-warn-bg)' }}
           >
             SYNTHETIC DEMO DATA
           </span>
@@ -275,11 +277,7 @@ export function App() {
             type="button"
             onClick={() => setPaletteOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
-            style={{
-              borderColor: 'var(--border-hairline)',
-              backgroundColor: 'var(--bg-elevated)',
-              color: 'var(--text-secondary)',
-            }}
+            style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}
           >
             <Command className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="tabular-mono">⌘K</span>
@@ -324,6 +322,16 @@ export function App() {
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
+
+          <button
+            type="button"
+            aria-label="Sign out"
+            onClick={() => setSession(null)}
+            className="p-1.5 rounded-lg border cursor-pointer"
+            style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </nav>
       </header>
 
@@ -338,47 +346,22 @@ export function App() {
                 <div className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Observability
                 </div>
-                <SideNavBtn
-                  active={adminTab === 'overview'}
-                  onClick={() => setAdminTab('overview')}
-                  icon={<Activity className="w-4 h-4" />}
-                  label="Overview"
-                  count={issueCount > 0 ? issueCount : undefined}
-                  countTone="warn"
-                />
+                <SideNavBtn active={adminTab === 'overview'} onClick={() => setAdminTab('overview')} icon={<Activity className="w-4 h-4" />} label="Overview" count={issueCount > 0 ? issueCount : undefined} countTone="warn" />
               </div>
 
               <div className="flex md:flex-col gap-1">
                 <div className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Governance
                 </div>
-                <SideNavBtn
-                  active={adminTab === 'services'}
-                  onClick={() => setAdminTab('services')}
-                  icon={<Server className="w-4 h-4" />}
-                  label="Services & OpenAPI"
-                  count={activeOrg.services.length}
-                />
-                <SideNavBtn
-                  active={adminTab === 'keys'}
-                  onClick={() => setAdminTab('keys')}
-                  icon={<KeyRound className="w-4 h-4" />}
-                  label="Consumers & Keys"
-                  count={activeKeysCount}
-                />
+                <SideNavBtn active={adminTab === 'services'} onClick={() => setAdminTab('services')} icon={<Server className="w-4 h-4" />} label="Services & OpenAPI" count={activeOrg.services.length} />
+                <SideNavBtn active={adminTab === 'keys'} onClick={() => setAdminTab('keys')} icon={<KeyRound className="w-4 h-4" />} label="Consumers & Keys" count={activeKeysCount} />
               </div>
 
               <div className="flex md:flex-col gap-1">
                 <div className="hidden md:block px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Security
                 </div>
-                <SideNavBtn
-                  active={adminTab === 'policies'}
-                  onClick={() => setAdminTab('policies')}
-                  icon={<SlidersHorizontal className="w-4 h-4" />}
-                  label="Policies & Audit"
-                  count={activeOrg.policies.length}
-                />
+                <SideNavBtn active={adminTab === 'policies'} onClick={() => setAdminTab('policies')} icon={<SlidersHorizontal className="w-4 h-4" />} label="Policies & Audit" count={activeOrg.policies.length} />
               </div>
             </div>
 
@@ -387,7 +370,7 @@ export function App() {
               style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-hairline)' }}
             >
               <div className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--status-ok)' }}>
-                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--status-ok)' }} />
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse-dot" style={{ backgroundColor: 'var(--status-ok)' }} />
                 System Status
               </div>
               <div className="tabular-mono flex justify-between" style={{ color: 'var(--text-secondary)' }}>
@@ -413,17 +396,9 @@ export function App() {
           ) : adminTab === 'overview' ? (
             <DashboardView org={activeOrg} onInspectRequest={setInspectedRequest} />
           ) : adminTab === 'services' ? (
-            <ServicesView
-              org={activeOrg}
-              onAddService={handleAddService}
-              onChangeLifecycle={handleChangeLifecycle}
-            />
+            <ServicesView org={activeOrg} onAddService={handleAddService} onChangeLifecycle={handleChangeLifecycle} />
           ) : adminTab === 'keys' ? (
-            <KeysAndConsumersView
-              org={activeOrg}
-              onCreateKey={handleCreateKey}
-              onRevokeKey={handleRevokeKey}
-            />
+            <KeysAndConsumersView org={activeOrg} onCreateKey={handleCreateKey} onRevokeKey={handleRevokeKey} />
           ) : (
             <PoliciesAndAuditView org={activeOrg} onAddPolicy={handleAddPolicy} />
           )}
@@ -432,6 +407,7 @@ export function App() {
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} items={commands} />
       <RequestInspectorDrawer request={inspectedRequest} onClose={() => setInspectedRequest(null)} />
+      <ToastContainer toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} />
     </div>
   );
 }

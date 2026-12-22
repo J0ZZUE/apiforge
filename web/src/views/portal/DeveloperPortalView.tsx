@@ -3,6 +3,8 @@ import { Check, Copy, Play } from 'lucide-react';
 import type { OrganizationData } from '../../data/types';
 import { LifecycleBadge, MethodBadge } from '../../components/MethodBadge';
 
+type Scenario = '200' | '429' | '401';
+
 export function DeveloperPortalView({ org }: { org: OrganizationData }) {
   const publishedServices = org.services
     .map((s) => ({
@@ -11,29 +13,50 @@ export function DeveloperPortalView({ org }: { org: OrganizationData }) {
     }))
     .filter((s) => s.versions.length > 0);
 
+  const [scenario, setScenario] = useState<Scenario>('200');
   const [playgroundOutput, setPlaygroundOutput] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const runPlayground = (serviceSlug: string, versionTag: string, method: string, path: string) => {
     const reqId = `019412ff-${Math.floor(1000 + Math.random() * 9000)}-demo`;
-    setPlaygroundOutput(
-      JSON.stringify(
-        {
-          simulated: true,
-          request: `${method} /gw/${org.slug}/${serviceSlug}/${versionTag}${path}`,
-          status: 200,
-          headers: {
-            'X-Request-Id': reqId,
-            'X-API-Key': '[REDACTED]',
-            'X-RateLimit-Limit': '120',
-            'X-RateLimit-Remaining': '119',
-            'X-RateLimit-Reset': '60',
-          },
-        },
-        null,
-        2
-      )
-    );
+    const body =
+      scenario === '200'
+        ? {
+            simulated: true,
+            request: `${method} /gw/${org.slug}/${serviceSlug}/${versionTag}${path}`,
+            status: 200,
+            headers: {
+              'X-Request-Id': reqId,
+              'X-API-Key': '[REDACTED]',
+              'X-RateLimit-Limit': '120',
+              'X-RateLimit-Remaining': '119',
+              'X-RateLimit-Reset': '60',
+            },
+          }
+        : scenario === '429'
+          ? {
+              simulated: true,
+              type: 'https://apiforge.dev/problems/rate-limit-exceeded',
+              title: 'Too Many Requests',
+              status: 429,
+              detail: 'Limit exceeded: RATE_LIMIT_EXCEEDED',
+              requestId: reqId,
+              headers: {
+                'X-RateLimit-Limit': '120',
+                'X-RateLimit-Remaining': '0',
+                'Retry-After': '14',
+              },
+            }
+          : {
+              simulated: true,
+              type: 'https://apiforge.dev/problems/unauthorized',
+              title: 'Unauthorized',
+              status: 401,
+              detail: 'Invalid, expired, or revoked API key',
+              requestId: reqId,
+            };
+
+    setPlaygroundOutput(JSON.stringify(body, null, 2));
     setCopied(false);
   };
 
@@ -51,18 +74,41 @@ export function DeveloperPortalView({ org }: { org: OrganizationData }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-up">
       <div
-        className="rounded-xl border p-6"
+        className="rounded-xl border p-6 flex flex-wrap items-center justify-between gap-4"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
       >
-        <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--accent-primary)' }}>
-          Developer Portal
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--accent-primary)' }}>
+            Developer Portal
+          </div>
+          <h2 className="text-xl font-semibold tracking-tight mb-1">{org.name} — Published API Catalog</h2>
+          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            Only PUBLISHED and DEPRECATED versions are exposed here. DRAFT and RETIRED versions remain hidden.
+          </p>
         </div>
-        <h2 className="text-xl font-semibold tracking-tight mb-1">{org.name} — Published API Catalog</h2>
-        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-          Only PUBLISHED and DEPRECATED versions are exposed here. DRAFT and RETIRED versions remain hidden.
-        </p>
+
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+            Playground scenario:
+          </span>
+          {(['200', '429', '401'] as Scenario[]).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setScenario(s)}
+              className="tabular-mono px-2.5 py-1 rounded-md text-xs font-semibold border cursor-pointer"
+              style={{
+                borderColor: scenario === s ? 'var(--accent-primary)' : 'var(--border-hairline)',
+                backgroundColor: scenario === s ? 'var(--accent-primary-bg)' : 'transparent',
+                color: scenario === s ? 'var(--accent-primary)' : 'var(--text-secondary)',
+              }}
+            >
+              {s === '200' ? '200 OK' : s === '429' ? '429 Limit' : '401 Revoked'}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -147,14 +193,14 @@ export function DeveloperPortalView({ org }: { org: OrganizationData }) {
               )}
             </div>
             <pre
-              className="tabular-mono text-[11px] rounded-lg border p-3.5 overflow-x-auto min-h-[160px]"
+              className="tabular-mono text-[11px] rounded-lg border p-3.5 overflow-x-auto min-h-[180px]"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-hairline)',
                 color: 'var(--text-primary)',
               }}
             >
-              {playgroundOutput ?? '// Click "Try it" on any endpoint to simulate a gateway call.'}
+              {playgroundOutput ?? '// Pick a scenario (200 / 429 / 401) and click "Try it".'}
             </pre>
           </section>
 
