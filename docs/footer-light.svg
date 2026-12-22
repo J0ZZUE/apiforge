@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 104" width="1280" height="104" role="img" aria-label="APIForge footer">
+  <rect width="1280" height="104" rx="18" fill="#f8fafc" stroke="#cbd5e1" />
+  <text x="640" y="48" text-anchor="middle" fill="#0f172a" font-family="Inter, sans-serif" font-size="18" font-weight="600">APIForge — Secure API Governance by Design</text>
+  <text x="640" y="74" text-anchor="middle" fill="#475569" font-family="ui-monospace, Menlo, monospace" font-size="12">Java 25 LTS · Spring Boot 4.2.1 · Spring Cloud 2026.0.0 · PostgreSQL 18 RLS · Valkey 8 · React 19</text>
+</svg>

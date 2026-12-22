@@ -27,9 +27,8 @@
   <p>
     <a href="#purpose--vision"><strong>Purpose</strong></a> ·
     <a href="#use-cases"><strong>Use Cases</strong></a> ·
-    <a href="#comparison"><strong>Comparison</strong></a> ·
+    <a href="#visual-tour"><strong>Visual Tour</strong></a> ·
     <a href="#real-test-evidence"><strong>Test Evidence</strong></a> ·
-    <a href="#modules--capabilities"><strong>Modules</strong></a> ·
     <a href="#architecture"><strong>Architecture</strong></a> ·
     <a href="#local-development"><strong>Quickstart</strong></a>
   </p>
@@ -40,6 +39,14 @@
     </sub>
   </p>
 </div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.png" />
+    <img alt="APIForge Admin Console overview" src="docs/screenshots/overview-dark.png" width="100%" />
+  </picture>
+</p>
 
 <p align="center">
   <picture>
@@ -67,12 +74,42 @@ Managing multiple APIs often fragments across unmonitored gateways, stale OpenAP
 
 ---
 
-## Use Cases
+## Visual Tour
 
-- **Platform Engineering:** register services, manage versions (`DRAFT` → `PUBLISHED` → `DEPRECATED` → `RETIRED`), import OpenAPI 3.0/3.1 specs, and inspect version diffs.
-- **Security & AppSec:** issue one-time-reveal API keys (`HMAC-SHA256`), revoke instantly via Pub/Sub, enforce quotas, and audit sensitive actions with zero secret leaks.
-- **Observability & SRE:** track `p95` latency, `4xx/429/5xx` rates, and the deterministic **API Health Score** (35% Design · 35% Security · 30% Performance).
-- **API Consumers:** browse published APIs in the **Developer Portal**, run controlled tests in the **API Playground**, and check active credentials and quotas.
+### Request Inspector with Automatic Redaction & RFC 9457
+
+<p align="center">
+  <img src="docs/screenshots/inspector-dark.png" alt="APIForge Request Inspector Drawer showing redacted headers and RFC 9457 error detail" width="100%" />
+</p>
+
+Real screenshots captured via **headless Microsoft Edge (`1440x900`)** against the production `web/` build (`SYNTHETIC DEMO DATA`):
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/services-dark.png" alt="Services and OpenAPI Diff view in APIForge" width="100%" />
+      <br />
+      <sub><strong>Services &amp; OpenAPI</strong> — Anti-SSRF validated registration, version lifecycle, and visual <code>v1 → v2</code> diff.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/keys-dark.png" alt="API Key management with one-time reveal in APIForge" width="100%" />
+      <br />
+      <sub><strong>Consumers &amp; Keys</strong> — One-time reveal <code>af_live_...</code> keys and instant revocation.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/portal-dark.png" alt="Developer Portal with API Playground in APIForge" width="100%" />
+      <br />
+      <sub><strong>Developer Portal</strong> — Published API catalog and controlled <em>API Playground</em> with <code>X-RateLimit-*</code> headers.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/overview-light.png" alt="APIForge Admin Console in light mode" width="100%" />
+      <br />
+      <sub><strong>Admin Console (Light Mode)</strong> — Calibrated WCAG 2.1 AA theme (<code>#F6F8FB</code>).</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -80,10 +117,11 @@ Managing multiple APIs often fragments across unmonitored gateways, stale OpenAP
 
 | Verification | Status | Evidence |
 | :--- | :---: | :--- |
-| **Maven Reactor (`.\mvnw.cmd -B -o test`)** | `PASSED` | **`BUILD SUCCESS`** across all 5 modules (`37.7 s`, Java 25 LTS). |
 | **`shared-kernel` (JUnit 5)** | `PASSED` | `6/6` tests passing (`SecretRedactorTest`, `SsrfGuardTest`). |
+| **`control-api` (JUnit 5)** | `PASSED` | `JwtServiceTest`, `RefreshTokenRotationTest`, `ApiKeyCryptoTest`, `OpenApiServiceTest`. |
 | **`gateway` (JUnit 5)** | `PASSED` | `3/3` tests passing (`GatewayCacheServiceTest`, `ApiKeyAuthFilterTest`, `LuaScriptResourceTest`). |
 | **`telemetry-worker` (JUnit 5)** | `PASSED` | `2/2` tests passing (`ApiHealthScoreCalculatorTest`, `TelemetryBatchProcessorTest`). |
+| **Maven Reactor (`.\mvnw.cmd -B -o test`)** | `PASSED` | **`BUILD SUCCESS`** across all 5 modules (`37.7 s`, Java `25.0.3+9-LTS`). |
 | **Frontend (`tsc --noEmit` + `vite build`)** | `PASSED` | `0` TypeScript errors; production bundle built (`8.76 s`). |
 | **Frontend (`vitest --run`)** | `PASSED` | **`5/5`** tests passing (`App.test.tsx`). |
 | **Live Docker / `k6` / Testcontainers** | `NOT RUN` | Compose, hardened Dockerfiles, K8s HPA, Terraform, and `k6` script ready; pending active Docker daemon. |
@@ -92,25 +130,27 @@ Managing multiple APIs often fragments across unmonitored gateways, stale OpenAP
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Consumers["API Consumers"] --> Gateway["Reactive API Gateway (Netty)"]
-    Gateway --> Auth["Auth & Scope Check"]
-    Auth --> RateLimit["Lua Rate Limit & Quota"]
-    RateLimit --> Ssrf["Anti-SSRF Guard & Routing"]
-    Ssrf --> Upstreams["Upstream APIs"]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/workflow-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/workflow-light.svg" />
+    <img alt="APIForge 4-stage request workflow" src="docs/workflow-dark.svg" width="100%" />
+  </picture>
+</p>
 
-    Auth -.-> Valkey["Valkey 8 (L2 + Lua + Pub/Sub + Streams)"]
-    RateLimit -.-> Valkey
-    Gateway -.->|"Async redacted telemetry"| Valkey
-    Valkey --> Worker["Telemetry Worker (DLQ)"]
-    Worker --> Postgres["PostgreSQL 18 (FORCE RLS)"]
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+  <img alt="" src="docs/divider-dark.svg" width="100%" />
+</picture>
 
-    AdminUI["React 19 Admin Console"] --> ControlAPI["Spring Boot Control API"]
-    PortalUI["React 19 Developer Portal"] --> ControlAPI
-    ControlAPI --> Postgres
-    ControlAPI -.->|"Invalidation Events"| Valkey
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/palette-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/palette-light.svg" />
+    <img alt="APIForge design tokens" src="docs/palette-dark.svg" width="100%" />
+  </picture>
+</p>
 
 ---
 
@@ -127,4 +167,18 @@ cd web && npm install && npm run dev
 
 See [`docs/en/user-guide/quickstart.md`](docs/en/user-guide/quickstart.md) and [`docs/en/deployment/operations-runbook.md`](docs/en/deployment/operations-runbook.md).
 
-<div align="right"><a href="#top">↑ Back to top</a></div>
+## License
+
+MIT — see [LICENSE](LICENSE) and [SECURITY.md](SECURITY.md).
+
+<br />
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/footer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/footer-light.svg" />
+    <img alt="APIForge — Secure API Governance by Design" src="docs/footer-dark.svg" width="100%" />
+  </picture>
+  <br />
+  <a href="#top"><sub>↑ Back to top</sub></a>
+</div>

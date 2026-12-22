@@ -28,6 +28,7 @@
     <a href="#propósito-y-visión"><strong>Propósito</strong></a> ·
     <a href="#casos-de-uso"><strong>Casos de uso</strong></a> ·
     <a href="#comparativa"><strong>Ventajas</strong></a> ·
+    <a href="#recorrido-visual"><strong>Recorrido</strong></a> ·
     <a href="#evidencia-real-de-pruebas"><strong>Evidencia real</strong></a> ·
     <a href="#módulos-y-capacidades"><strong>Módulos</strong></a> ·
     <a href="#arquitectura"><strong>Arquitectura</strong></a> ·
@@ -40,6 +41,14 @@
     </sub>
   </p>
 </div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.png" />
+    <img alt="Panel de control de APIForge — Admin Console" src="docs/screenshots/overview-dark.png" width="100%" />
+  </picture>
+</p>
 
 <p align="center">
   <picture>
@@ -111,18 +120,57 @@ Administrar múltiples APIs suele fracturarse entre gateways sin observabilidad,
 
 ---
 
+## Recorrido visual
+
+### Request Inspector con redacción automática y RFC 9457
+
+<p align="center">
+  <img src="docs/screenshots/inspector-dark.png" alt="Request Inspector Drawer en APIForge mostrando cabeceras redactadas y detalle RFC 9457" width="100%" />
+</p>
+
+Capturas reales ejecutadas en **Microsoft Edge headless (`1440x900`)** sobre el build de producción de `web/` con datos sintéticos etiquetados (`SYNTHETIC DEMO DATA`):
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/services-dark.png" alt="Catálogo de servicios, validación Anti-SSRF y OpenAPI Diff en APIForge" width="100%" />
+      <br />
+      <sub><strong>Services &amp; OpenAPI</strong> — Alta validada contra SSRF, ciclo de vida por versión y <em>diff</em> visual <code>v1 → v2</code>.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/keys-dark.png" alt="Gestión de API Keys con revelado único y revocación en APIForge" width="100%" />
+      <br />
+      <sub><strong>Consumers &amp; Keys</strong> — Revelado único (<em>one-time reveal</em>) <code>af_live_...</code> y revocación inmediata.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/portal-dark.png" alt="Developer Portal con API Playground en APIForge" width="100%" />
+      <br />
+      <sub><strong>Developer Portal</strong> — Catálogo filtrado a versiones publicadas y <em>API Playground</em> con cabeceras <code>X-RateLimit-*</code>.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/overview-light.png" alt="Panel de control de APIForge en modo claro" width="100%" />
+      <br />
+      <sub><strong>Admin Console (Modo Claro)</strong> — Tema calibrado WCAG 2.1 AA (<code>#F6F8FB</code>), no una inversión automática.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Evidencia real de pruebas
 
-| Suite / Verificación | Estado | Evidencia |
+| Suite / Verificación | Estado | Evidencia verificada |
 | :--- | :---: | :--- |
-| **`shared-kernel` (JUnit 5)** | `PASÓ` | `SecretRedactorTest` + `SsrfGuardTest` — **6/6** tests en verde. |
-| **`control-api` (JUnit 5)** | `PASÓ` | `JwtServiceTest`, `RefreshTokenRotationTest`, `ApiKeyCryptoTest`, `OpenApiServiceTest` — compilación y tests en verde. |
-| **`gateway` (JUnit 5)** | `PASÓ` | `GatewayCacheServiceTest`, `ApiKeyAuthFilterTest`, `LuaScriptResourceTest` — **3/3** tests en verde. |
-| **`telemetry-worker` (JUnit 5)** | `PASÓ` | `ApiHealthScoreCalculatorTest`, `TelemetryBatchProcessorTest` — **2/2** tests en verde. |
-| **Reactor Maven (`.\mvnw.cmd -B -o test`)** | `PASÓ` | **`BUILD SUCCESS`** en los 5 módulos (`37.7 s`, Java 25 LTS). |
+| **`shared-kernel` (JUnit 5)** | `PASÓ` | `SecretRedactorTest` (2) + `SsrfGuardTest` (4) — **6/6** tests en verde (`4.9 s`). |
+| **`control-api` (JUnit 5)** | `PASÓ` | `JwtServiceTest`, `RefreshTokenRotationTest`, `ApiKeyCryptoTest`, `OpenApiServiceTest` (`13.1 s`). |
+| **`gateway` (JUnit 5)** | `PASÓ` | `GatewayCacheServiceTest`, `ApiKeyAuthFilterTest`, `LuaScriptResourceTest` — **3/3** tests en verde (`11.2 s`). |
+| **`telemetry-worker` (JUnit 5)** | `PASÓ` | `ApiHealthScoreCalculatorTest`, `TelemetryBatchProcessorTest` — **2/2** tests en verde (`6.9 s`). |
+| **Reactor Maven (`.\mvnw.cmd -B -o test`)** | `PASÓ` | **`BUILD SUCCESS`** en los 5 módulos (`37.7 s`, Java `25.0.3+9-LTS`). |
 | **Frontend (`tsc --noEmit` + `vite build`)** | `PASÓ` | `0` errores TypeScript; bundle de producción generado (`8.76 s`). |
 | **Frontend (`vitest --run`)** | `PASÓ` | **5/5** tests en verde (`App.test.tsx`). |
-| **Docker Compose / `k6` / Testcontainers en vivo** | `NO EJECUTADA` | Archivos, Dockerfiles `non-root`, K8s, Terraform y script `k6` listos; ejecución pendiente de daemon Docker activo. |
+| **Docker Compose / `k6` / Testcontainers en vivo** | `NO EJECUTADA` | Compose, Dockerfiles `non-root`, K8s HPA, Terraform y script `k6` listos; ejecución pendiente de daemon Docker activo. |
 
 ---
 
@@ -145,36 +193,74 @@ Administrar múltiples APIs suele fracturarse entre gateways sin observabilidad,
 
 ## Arquitectura
 
-```mermaid
-flowchart TD
-    Consumers["API Consumers"] --> Gateway["API Gateway Reactivo (Netty)"]
-    Gateway --> Auth["Auth & Scope Check"]
-    Auth --> RateLimit["Lua Rate Limit & Quota"]
-    RateLimit --> Ssrf["Anti-SSRF Guard & Routing"]
-    Ssrf --> Upstreams["Upstream APIs"]
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/workflow-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/workflow-light.svg" />
+    <img alt="Flujo de solicitud de APIForge en 4 etapas" src="docs/workflow-dark.svg" width="100%" />
+  </picture>
+</p>
 
-    Auth -.-> Valkey["Valkey 8 (L2 + Lua + Pub/Sub + Streams)"]
-    RateLimit -.-> Valkey
-    Gateway -.->|"Async redacted telemetry"| Valkey
-    Valkey --> Worker["Telemetry Worker (DLQ)"]
-    Worker --> Postgres["PostgreSQL 18 (FORCE RLS)"]
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
+  <img alt="" src="docs/divider-dark.svg" width="100%" />
+</picture>
 
-    AdminUI["React 19 Admin Console"] --> ControlAPI["Spring Boot Control API"]
-    PortalUI["React 19 Developer Portal"] --> ControlAPI
-    ControlAPI --> Postgres
-    ControlAPI -.->|"Invalidation Events"| Valkey
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/palette-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/palette-light.svg" />
+    <img alt="Tokens de color APIForge" src="docs/palette-dark.svg" width="100%" />
+  </picture>
+</p>
+
+<details>
+<summary><strong>Endpoints principales y contrato REST (`/api/v1` y `/gw`)</strong></summary>
+
+<br />
+
+| Área | Rutas |
+| :--- | :--- |
+| **Data Plane (Gateway)** | `/gw/{orgSlug}/{serviceSlug}/{versionTag}/...` (protegido por `X-API-Key` o `Bearer`) |
+| **Auth y sesiones** | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `GET /.well-known/jwks.json` |
+| **Servicios y OpenAPI** | `/api/v1/services`, `/api/v1/services/{id}/versions`, `/api/v1/versions/{id}/openapi`, `/api/v1/services/{id}/diff` |
+| **Credenciales y límites** | `/api/v1/consumers`, `/api/v1/api-keys`, `/api/v1/api-keys/{id}/revoke`, `/api/v1/policies/*` |
+| **Auditoría y errores** | `/api/v1/audit-logs`, `/api/v1/analytics/summary`, `/api/v1/errors` |
+
+</details>
+
+<details>
+<summary><strong>Atajos de teclado y experiencia APIForge</strong></summary>
+
+<br />
+
+| Función | Detalle |
+| :--- | :--- |
+| **`Ctrl + K` / `Cmd + K`** | Abre la paleta de comandos para navegar entre vistas, Developer Portal o alternar tema |
+| **Request Inspector Drawer** | Inspección lateral de solicitudes y errores RFC 9457 sin perder el contexto |
+| **Anti-SSRF en tiempo real** | Validación inmediata al registrar servicios (`localhost`, `127.0.0.1`, RFC1918, `169.254.169.254`) |
+| **Accesibilidad** | Estándar **WCAG 2.1 AA**, foco visible, `prefers-reduced-motion` y temas Dark/Light reales |
+
+</details>
+
+<details>
+<summary><strong>Estructura principal del repositorio</strong></summary>
+
+<br />
+
+```text
+apiforge/
+├── shared-kernel/      # SecretRedactor, SsrfGuard, TenantContext, ProblemTypes (RFC 9457)
+├── gateway/            # Reactive Data Plane (filtros 1-6, Caffeine L1, Valkey Lua, Streams)
+├── control-api/        # Control Plane (RS256/Argon2id, Flyway V1/V2 + RLS, OpenAPI)
+├── telemetry-worker/   # Consumer Group de Valkey Streams, DLQ y API Health Score
+├── web/                # Admin Console + Developer Portal (React 19, Vite, Tailwind v4)
+├── infra/              # Docker Compose, roles PostgreSQL, seed demo, Grafana, k6, K8s, Terraform
+└── docs/               # en/, es/, decisions/ADR-001..005, SVGs y screenshots reales
 ```
 
-| Módulo | Responsabilidad |
-| :--- | :--- |
-| `shared-kernel/` | `SecretRedactor`, `SsrfGuard`, `TenantContext` y `ProblemTypes` (RFC 9457). |
-| `gateway/` | Filtros `1–6`, caché L1 Caffeine, script Lua de *rate limiting* y emisor asíncrono de telemetría. |
-| `control-api/` | Auth `RS256` + `Argon2id`, rotación de *refresh tokens*, OpenAPI, API keys, auditoría y Flyway `V1/V2` con RLS. |
-| `telemetry-worker/` | Clasificación de métricas/errores, redacción inline, envío a DLQ y cálculo de *API Health Score*. |
-| `web/` | Admin Console + Developer Portal (React 19, TypeScript `strict`, Vite, Tailwind CSS v4). |
-| `infra/` | Docker Compose (`core` / `observability`), roles PostgreSQL, seed demo, Prometheus, Grafana, `k6`, K8s HPA y Terraform base. |
-
-**ADRs:** [`ADR-001`](docs/decisions/ADR-001.md) Data/Control Plane · [`ADR-002`](docs/decisions/ADR-002.md) PostgreSQL RLS · [`ADR-003`](docs/decisions/ADR-003.md) Valkey 8 · [`ADR-004`](docs/decisions/ADR-004.md) Telemetry Streams · [`ADR-005`](docs/decisions/ADR-005.md) Secret Redaction.
+</details>
 
 ---
 
@@ -185,7 +271,7 @@ flowchart TD
 cp .env.example .env
 docker compose --profile core up -d
 
-# 2. Backend (Java 25 LTS)
+# 2. Backend (Java 25 LTS — 5 módulos)
 ./mvnw -B test
 
 # 3. Frontend (Admin Console + Developer Portal)
@@ -196,8 +282,18 @@ npm run dev
 
 Más detalles en [`docs/es/user-guide/quickstart.md`](docs/es/user-guide/quickstart.md) y el runbook de operación e incidentes en [`docs/es/deployment/operations-runbook.md`](docs/es/deployment/operations-runbook.md).
 
-## Limitaciones residuales (`v1.0.0`)
-- La interfaz muestra datos sintéticos claramente etiquetados (`SYNTHETIC DEMO DATA`) cuando `control-api` no está activo localmente.
-- Las pruebas en vivo con Testcontainers/RLS, `docker compose` y `k6` requieren un daemon de Docker activo.
+## Licencia
 
-<div align="right"><a href="#top">↑ Volver arriba</a></div>
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE) y [SECURITY.md](SECURITY.md).
+
+<br />
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/footer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/footer-light.svg" />
+    <img alt="APIForge — Secure API Governance by Design" src="docs/footer-dark.svg" width="100%" />
+  </picture>
+  <br />
+  <a href="#top"><sub>↑ Volver arriba</sub></a>
+</div>

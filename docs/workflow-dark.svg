@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" width="1280" height="220" role="img" aria-label="APIForge 4-stage request workflow">
+  <rect width="1280" height="220" rx="20" fill="#090b10" stroke="#252b3b" stroke-width="1.2" />
+  <text x="36" y="40" fill="#9aa6b8" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="1.4">REQUEST PIPELINE · DATA PLANE TO PERSISTENCE</text>
+
+  <g transform="translate(36, 62)">
+    <rect width="276" height="122" rx="14" fill="#11141c" stroke="#38bdf8" stroke-opacity="0.6" />
+    <text x="20" y="34" fill="#38bdf8" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700">1 · AUTH &amp; SCOPE</text>
+    <text x="20" y="64" fill="#f1f5f9" font-family="Inter, sans-serif" font-size="15" font-weight="600">HMAC-SHA256 Check</text>
+    <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">X-Request-Id + L1 Caffeine</text>
+    <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">Pub/Sub revoke &lt; 2s</text>
+  </g>
+  <path d="M320 123 L342 123" stroke="#38bdf8" stroke-width="2" />
+  <polygon points="342,118 350,123 342,128" fill="#38bdf8" />
+
+  <g transform="translate(356, 62)">
+    <rect width="276" height="122" rx="14" fill="#11141c" stroke="#818cf8" stroke-opacity="0.6" />
+    <text x="20" y="34" fill="#818cf8" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700">2 · RATE LIMIT &amp; QUOTA</text>
+    <text x="20" y="64" fill="#f1f5f9" font-family="Inter, sans-serif" font-size="15" font-weight="600">Valkey 8 Atomic Lua</text>
+    <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">Sliding Window Counter</text>
+    <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">429 + Retry-After headers</text>
+  </g>
+  <path d="M640 123 L662 123" stroke="#818cf8" stroke-width="2" />
+  <polygon points="662,118 670,123 662,128" fill="#818cf8" />
+
+  <g transform="translate(676, 62)">
+    <rect width="276" height="122" rx="14" fill="#11141c" stroke="#fbbf24" stroke-opacity="0.6" />
+    <text x="20" y="34" fill="#fbbf24" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700">3 · ANTI-SSRF ROUTING</text>
+    <text x="20" y="64" fill="#f1f5f9" font-family="Inter, sans-serif" font-size="15" font-weight="600">Guarded Upstream</text>
+    <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">Blocks RFC1918 &amp; metadata</text>
+    <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">RFC 9457 error responses</text>
+  </g>
+  <path d="M960 123 L982 123" stroke="#34d399" stroke-width="2" />
+  <polygon points="982,118 990,123 982,128" fill="#34d399" />
+
+  <g transform="translate(996, 62)">
+    <rect width="248" height="122" rx="14" fill="#11141c" stroke="#34d399" stroke-opacity="0.6" />
+    <text x="20" y="34" fill="#34d399" font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700">4 · TELEMETRY &amp; RLS</text>
+    <text x="20" y="64" fill="#f1f5f9" font-family="Inter, sans-serif" font-size="15" font-weight="600">Async Valkey Streams</text>
+    <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">SecretRedactor + DLQ</text>
+    <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">PostgreSQL 18 FORCE RLS</text>
+  </g>
+</svg>
