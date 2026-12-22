@@ -64,7 +64,7 @@ jobs:
           format: cyclonedx
           output: sbom-cyclonedx.json
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: apiforge-sbom
           path: sbom-cyclonedx.json
