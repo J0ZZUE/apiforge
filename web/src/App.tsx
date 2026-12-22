@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BookOpen,
-  Command,
   KeyRound,
   LogOut,
   Moon,
+  Search,
   Server,
   ShieldCheck,
   SlidersHorizontal,
@@ -226,8 +226,8 @@ export function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <header
-        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b sticky top-0 z-30"
-        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
+        className="glass-overlay flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b sticky top-0 z-30"
+        style={{ borderColor: 'var(--border-hairline)' }}
       >
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
@@ -265,10 +265,11 @@ export function App() {
           </select>
 
           <span
-            className="hidden sm:inline-flex tabular-mono text-[10px] font-semibold px-2 py-0.5 rounded border"
-            style={{ borderColor: 'var(--status-warn)', color: 'var(--status-warn)', backgroundColor: 'var(--status-warn-bg)' }}
+            className="hidden sm:inline-flex items-center gap-1.5 tabular-mono text-[10px] font-medium px-2.5 py-1 rounded-full border"
+            style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)' }}
           >
-            SYNTHETIC DEMO DATA
+            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--status-warn)' }} />
+            Demo Sandbox
           </span>
         </div>
 
@@ -276,11 +277,17 @@ export function App() {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
             style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}
           >
-            <Command className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="tabular-mono">⌘K</span>
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Search</span>
+            <kbd
+              className="tabular-mono text-[10px] px-1.5 py-0.5 rounded border leading-none"
+              style={{ borderColor: 'var(--border-hairline)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-muted)' }}
+            >
+              ⌘K
+            </kbd>
           </button>
 
           <div

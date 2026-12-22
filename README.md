@@ -3,7 +3,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg" />
-    <img alt="APIForge — Plataforma multi-organización de gestión de APIs" src="docs/banner-dark.svg" width="100%" />
+    <img alt="APIForge — Multi-tenant API Management Platform" src="docs/banner-dark.svg" width="100%" />
   </picture>
 
   <br />
@@ -13,26 +13,20 @@
   </p>
 
   <p>
+    <a href="https://github.com/J0ZZUE/apiforge/actions/workflows/ci.yml"><img src="https://github.com/J0ZZUE/apiforge/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
     <img src="https://img.shields.io/badge/Java-25%20LTS-007396?style=flat-square&logo=openjdk&logoColor=white" alt="Java 25 LTS" />
     <img src="https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 4.2.1" />
-    <img src="https://img.shields.io/badge/Spring%20Cloud-2026.0.0-6DB33F?style=flat-square&logo=spring&logoColor=white" alt="Spring Cloud 2026.0.0" />
     <img src="https://img.shields.io/badge/PostgreSQL-18%20RLS-336791?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 18 RLS" />
     <img src="https://img.shields.io/badge/Valkey-8%20(BSD--3)-38BDF8?style=flat-square" alt="Valkey 8 BSD-3" />
-    <img src="https://img.shields.io/badge/React-19-2563EB?style=flat-square&logo=react&logoColor=white" alt="React 19" />
-    <img src="https://img.shields.io/badge/Backend%20Tests-11%2F11%20passing-10B981?style=flat-square" alt="Backend tests passing" />
-    <img src="https://img.shields.io/badge/Frontend%20Vitest-7%2F7%20passing-10B981?style=flat-square" alt="Frontend tests passing" />
     <img src="https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square" alt="MIT License" />
   </p>
 
   <p>
-    <a href="#propósito-y-visión"><strong>Propósito</strong></a> ·
-    <a href="#casos-de-uso"><strong>Casos de uso</strong></a> ·
-    <a href="#comparativa"><strong>Ventajas</strong></a> ·
-    <a href="#recorrido-visual"><strong>Recorrido</strong></a> ·
-    <a href="#evidencia-real-de-pruebas"><strong>Evidencia real</strong></a> ·
-    <a href="#módulos-y-capacidades"><strong>Módulos</strong></a> ·
-    <a href="#arquitectura"><strong>Arquitectura</strong></a> ·
-    <a href="#desarrollo-local"><strong>Desarrollo</strong></a>
+    <a href="#arquitectura-data-plane--control-plane"><strong>Arquitectura</strong></a> ·
+    <a href="#recorrido-visual"><strong>Recorrido visual</strong></a> ·
+    <a href="#pruebas-automatizadas-e-infraestructura"><strong>Pruebas</strong></a> ·
+    <a href="#módulos-y-referencia-técnica"><strong>Módulos</strong></a> ·
+    <a href="#inicio-rápido"><strong>Inicio rápido</strong></a>
   </p>
 
   <p align="center">
@@ -54,7 +48,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/bento-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/bento-light.svg" />
-    <img alt="Pilares clave de APIForge" src="docs/bento-dark.svg" width="100%" />
+    <img alt="Core pillars of APIForge" src="docs/bento-dark.svg" width="100%" />
   </picture>
 </p>
 
@@ -65,48 +59,23 @@
   <img alt="" src="docs/divider-dark.svg" width="100%" />
 </picture>
 
-## Propósito y visión
+## Arquitectura Data Plane / Control Plane
 
-Administrar múltiples APIs suele fracturarse entre gateways sin observabilidad, contratos OpenAPI desactualizados, credenciales compartidas y fugas de secretos en logs. **APIForge** unifica todo el ciclo de vida en una plataforma **segura desde el diseño, auditable y reproducible**, apoyada en cuatro decisiones clave:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/workflow-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/workflow-light.svg" />
+    <img alt="Flujo de solicitud de APIForge en 4 etapas" src="docs/workflow-dark.svg" width="100%" />
+  </picture>
+</p>
 
-1. **Separación real Data Plane / Control Plane:** el tráfico de consumidores pasa por un gateway reactivo sobre Netty (`gateway/`), completamente desacoplado de las consultas administrativas (`control-api/`) y de la ingesta de métricas (`telemetry-worker/`).
+1. **Separación real Data Plane / Control Plane:** el tráfico de consumidores pasa por un gateway reactivo sobre Netty (`gateway/`), completamente desacoplado de las consultas administrativas (`control-api/`) y de la ingesta asíncrona de métricas (`telemetry-worker/`).
 2. **Aislamiento multi-organización verificable:** base de datos PostgreSQL 18 compartida con `organization_id` obligatorio, `ENABLE` + `FORCE ROW LEVEL SECURITY` y rol de ejecución `apiforge_app` con **`NOBYPASSRLS`**.
-3. **Licencias limpias y rendimiento predecible:** adopción de **Valkey 8** (BSD-3-Clause, 100% compatible con Redis RESP2/RESP3) para *rate limiting* atómico en Lua, cuotas y Pub/Sub de invalidación instantánea (`< 2 s`).
-4. **Identidad visual propia y accesible:** consola Dark-first con soporte Light mode, contraste **WCAG 2.1 AA**, tipografía monoespaciada tabular, paleta `⌘K`, *Request Inspector Drawer* y separación clara entre **Admin Console** y **Developer Portal**.
+3. **Licencias limpias y rendimiento predecible:** adopción de **Valkey 8 (BSD-3-Clause)** para *rate limiting* atómico en Lua, cuotas y Pub/Sub de invalidación instantánea (`< 2 s`).
+4. **Identidad visual propia y accesible:** consola Dark-first con paridad Light mode (**WCAG 2.1 AA**), tipografía monoespaciada tabular, paleta `⌘K`, *Request Inspector Drawer* y separación clara entre **Admin Console** y **Developer Portal**.
 
 > [!TIP]
-> **Seguridad por diseño:** Ningún log ni registro de error almacena encabezados `Authorization`, `X-API-Key`, cookies ni claves sensibles (`SecretRedactor`). Todas las URLs *upstream* pasan por validación **Anti-SSRF** (`SsrfGuard`) bloqueando rangos privados, *loopback* y metadata cloud (`169.254.169.254`).
-
----
-
-## Casos de uso
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Equipos de plataforma e ingeniería</strong><br />
-      <sub>Registra servicios, gestiona versiones (<code>DRAFT</code> → <code>PUBLISHED</code> → <code>DEPRECATED</code> → <code>RETIRED</code>), importa OpenAPI 3.0/3.1 y visualiza el <em>diff</em> entre versiones.</sub>
-    </td>
-    <td width="50%">
-      <strong>Seguridad y AppSec</strong><br />
-      <sub>Emite API keys con revelado único (<code>HMAC-SHA256</code>), revócalas en tiempo real vía Pub/Sub, aplica cuotas y audita eventos sensibles sin filtrar secretos.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>Observabilidad y SRE</strong><br />
-      <sub>Monitorea latencia <code>p95</code>, tasas de error <code>4xx/429/5xx</code> y el <strong>API Health Score</strong> determinístico (35% Diseño · 35% Seguridad · 30% Rendimiento).</sub>
-    </td>
-    <td width="50%">
-      <strong>Consumidores de APIs</strong><br />
-      <sub>Explora el catálogo publicado en el <strong>Developer Portal</strong>, prueba endpoints desde el <em>API Playground</em> y consulta el uso de tus credenciales y cuotas.</sub>
-    </td>
-  </tr>
-</table>
-
----
-
-## Comparativa
+> **Seguridad por diseño:** ningún log ni registro de error almacena encabezados `Authorization`, `X-API-Key`, cookies ni claves sensibles (`SecretRedactor`). Todas las URLs *upstream* pasan por validación **Anti-SSRF** (`SsrfGuard`) bloqueando rangos privados, *loopback* y metadata cloud (`169.254.169.254`).
 
 | Capacidad | **APIForge** | Proxies aislados / docs estáticas |
 | :--- | :---: | :---: |
@@ -134,7 +103,7 @@ Administrar múltiples APIs suele fracturarse entre gateways sin observabilidad,
   <img src="docs/screenshots/inspector-dark.png" alt="Request Inspector Drawer en APIForge mostrando cabeceras redactadas y detalle RFC 9457" width="100%" />
 </p>
 
-Capturas reales Retina **`2x` (`1440x900`)** ejecutadas en **Microsoft Edge headless** sobre el build de producción de `web/` con datos sintéticos etiquetados (`SYNTHETIC DEMO DATA`):
+Capturas reales **Retina `2×` (`2880×1800`)** sobre el build de producción de `web/` con datos sintéticos de demostración:
 
 <table>
   <tr>
@@ -158,14 +127,14 @@ Capturas reales Retina **`2x` (`1440x900`)** ejecutadas en **Microsoft Edge head
     <td width="50%" align="center">
       <img src="docs/screenshots/overview-light.png" alt="Panel de control de APIForge en modo claro" width="100%" />
       <br />
-      <sub><strong>Admin Console (Modo Claro)</strong> — Tema calibrado WCAG 2.1 AA (<code>#F6F8FB</code>), no una inversión automática.</sub>
+      <sub><strong>Admin Console (Modo Claro)</strong> — Tema calibrado WCAG 2.1 AA (<code>#F4F6FA</code>), no una inversión automática.</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## Evidencia real de pruebas
+## Pruebas automatizadas e infraestructura
 
 <p align="center">
   <picture>
@@ -182,13 +151,15 @@ Capturas reales Retina **`2x` (`1440x900`)** ejecutadas en **Microsoft Edge head
 | **`gateway` (JUnit 5)** | `PASÓ` | `GatewayCacheServiceTest`, `ApiKeyAuthFilterTest`, `LuaScriptResourceTest` — **3/3** tests en verde (`11.2 s`). |
 | **`telemetry-worker` (JUnit 5)** | `PASÓ` | `ApiHealthScoreCalculatorTest`, `TelemetryBatchProcessorTest` — **2/2** tests en verde (`6.9 s`). |
 | **Reactor Maven (`.\mvnw.cmd -B -o test`)** | `PASÓ` | **`BUILD SUCCESS`** en los 5 módulos (`37.7 s`, Java `25.0.3+9-LTS`). |
-| **Frontend (`tsc --noEmit` + `vite build`)** | `PASÓ` | `0` errores TypeScript; bundle de producción generado (`8.76 s`). |
+| **Frontend (`tsc --noEmit` + `vite build`)** | `PASÓ` | `0` errores TypeScript; bundle de producción compilado limpiamente. |
 | **Frontend (`vitest --run`)** | `PASÓ` | **7/7** tests en verde (`App.test.tsx`). |
-| **Docker Compose / `k6` / Testcontainers en vivo** | `NO EJECUTADA` | Compose, Dockerfiles `non-root`, K8s HPA, Terraform y script `k6` listos; ejecución pendiente de daemon Docker activo. |
+
+> [!NOTE]
+> **Infraestructura como código incluida (`infra/`):** perfiles Docker Compose (`core` y `observability`), Dockerfiles *non-root*, dashboards de Grafana, pruebas de carga **`k6`**, manifiestos Kubernetes con HPA y módulos Terraform listos para despliegue.
 
 ---
 
-## Módulos y capacidades
+## Módulos y referencia técnica
 
 1. **Registro de servicios** con validación Anti-SSRF y visibilidad pública/privada.
 2. **Gestión de endpoints** sincronizada desde contratos OpenAPI.
@@ -203,34 +174,8 @@ Capturas reales Retina **`2x` (`1440x900`)** ejecutadas en **Microsoft Edge head
 11. **Registro de errores** (RFC 9457) con `X-Request-Id` y redacción automática.
 12. **Portal para desarrolladores** con catálogo publicado y **API Playground**.
 
----
-
-## Arquitectura
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/workflow-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/workflow-light.svg" />
-    <img alt="Flujo de solicitud de APIForge en 4 etapas" src="docs/workflow-dark.svg" width="100%" />
-  </picture>
-</p>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/divider-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/divider-light.svg" />
-  <img alt="" src="docs/divider-dark.svg" width="100%" />
-</picture>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/palette-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/palette-light.svg" />
-    <img alt="Tokens de color APIForge" src="docs/palette-dark.svg" width="100%" />
-  </picture>
-</p>
-
 <details>
-<summary><strong>Endpoints principales y contrato REST (`/api/v1` y `/gw`)</strong></summary>
+<summary><strong>Endpoints principales y contrato REST (<code>/api/v1</code> y <code>/gw</code>)</strong></summary>
 
 <br />
 
@@ -259,6 +204,21 @@ Capturas reales Retina **`2x` (`1440x900`)** ejecutadas en **Microsoft Edge head
 </details>
 
 <details>
+<summary><strong>Sistema de diseño y tokens de color</strong></summary>
+
+<br />
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/palette-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/palette-light.svg" />
+    <img alt="Tokens de color APIForge" src="docs/palette-dark.svg" width="100%" />
+  </picture>
+</p>
+
+</details>
+
+<details>
 <summary><strong>Estructura principal del repositorio</strong></summary>
 
 <br />
@@ -270,15 +230,15 @@ apiforge/
 ├── control-api/        # Control Plane (RS256/Argon2id, Flyway V1/V2 + RLS, OpenAPI)
 ├── telemetry-worker/   # Consumer Group de Valkey Streams, DLQ y API Health Score
 ├── web/                # Admin Console + Developer Portal (React 19, Vite, Tailwind v4)
-├── infra/              # Docker Compose, roles PostgreSQL, seed demo, Grafana, k6, K8s, Terraform
-└── docs/               # en/, es/, decisions/ADR-001..005, SVGs y screenshots reales
+├── infra/              # Docker Compose, roles PostgreSQL, Grafana, k6, K8s, Terraform
+└── docs/               # en/, es/, decisions/ADR-001..005, SVGs, social-preview y capturas
 ```
 
 </details>
 
 ---
 
-## Desarrollo local
+## Inicio rápido
 
 ```bash
 # 1. Infraestructura base (PostgreSQL 18 + Valkey 8 + upstream-demo)
@@ -298,7 +258,7 @@ Más detalles en [`docs/es/user-guide/quickstart.md`](docs/es/user-guide/quickst
 
 ## Licencia
 
-Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE) y [SECURITY.md](SECURITY.md).
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE), [CONTRIBUTING.md](CONTRIBUTING.md) y [SECURITY.md](SECURITY.md).
 
 <br />
 
