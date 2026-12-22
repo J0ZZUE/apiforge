@@ -1,0 +1,24 @@
+server:
+  port: ${TELEMETRY_WORKER_PORT:8082}
+
+spring:
+  application:
+    name: apiforge-telemetry-worker
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:apiforge}
+    username: ${APIFORGE_TELEMETRY_USER:apiforge_telemetry}
+    password: ${APIFORGE_TELEMETRY_PASSWORD:local_dev_telemetry_pw}
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

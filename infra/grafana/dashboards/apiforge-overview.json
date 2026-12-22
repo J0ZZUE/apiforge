@@ -1,0 +1,36 @@
+{
+  "title": "APIForge — Gateway & Control Plane Overview",
+  "uid": "apiforge-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Gateway Request Rate (req/s)",
+      "targets": [
+        { "expr": "sum(rate(http_server_requests_seconds_count{application=\"apiforge-gateway\"}[1m]))" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Gateway Latency p95 (ms)",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"apiforge-gateway\"}[5m])) by (le)) * 1000" }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP 4xx / 429 / 5xx Errors",
+      "targets": [
+        { "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"apiforge-gateway\",status=~\"4..|5..\"}[1m]))" }
+      ],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 }
+    }
+  ]
+}
