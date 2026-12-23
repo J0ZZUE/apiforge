@@ -253,6 +253,71 @@ apiforge/
 
 ---
 
+## Casos de uso reales (Escenarios)
+
+<details open>
+<summary><strong>Escenario 1 — Aislamiento multi-tenant con PostgreSQL 18 <code>FORCE RLS</code></strong></summary>
+
+```sql
+SET LOCAL app.current_org_id = 'org_acme_demo';
+SELECT id, name FROM services;
+-- Solo devuelve servicios de 'org_acme_demo'; el rol apiforge_app tiene NOBYPASSRLS.
+```
+
+</details>
+
+<details>
+<summary><strong>Escenario 2 — Ráfaga frenada por Sliding Window atómico en Lua (Valkey 8)</strong></summary>
+
+```bash
+for i in $(seq 1 6); do
+  curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/gw/acme/orders -H "X-API-Key: $API_KEY"
+done
+# 200, 200, 200, 200, 200, 429
+```
+
+```json
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/problem+json
+X-RateLimit-Remaining: 0
+{
+  "type": "https://apiforge.local/errors/rate-limit-exceeded",
+  "title": "Rate limit exceeded",
+  "status": 429,
+  "detail": "Atomic Lua sliding window quota exhausted for tenant 'acme'."
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Escenario 3 — Revocación de API key en <code>&lt; 2 s</code> y redacción de secretos</strong></summary>
+
+```text
+[control-api] key_revoked org=acme key_id=ak_91f4 pubsub=published
+[gateway]     401 Unauthorized Authorization=[REDACTED] X-API-Key=[REDACTED]
+```
+
+</details>
+
+<details>
+<summary><strong>Escenario 4 — Bloqueo Anti-SSRF en registro de upstream (<code>169.254.169.254</code>)</strong></summary>
+
+```json
+HTTP/1.1 400 Bad Request
+Content-Type: application/problem+json
+{
+  "type": "https://apiforge.local/errors/ssrf-blocked",
+  "title": "Upstream URL rejected by SsrfGuard",
+  "status": 400,
+  "detail": "Link-local metadata address 169.254.169.254 is prohibited."
+}
+```
+
+</details>
+
+---
+
 ## Inicio rápido
 
 ```bash
