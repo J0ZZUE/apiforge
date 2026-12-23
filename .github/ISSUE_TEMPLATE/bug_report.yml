@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a reproducible defect in APIForge.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - gateway
+        - control-api
+        - telemetry-worker
+        - frontend
+        - iac / docker
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear, concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction Steps
+      description: Minimal steps to reproduce the behavior.
+      placeholder: |
+        1. Start the stack with ...
+        2. Send request to ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs Actual Behavior
+      description: What you expected to happen and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Environment & Logs
+      description: OS, Java/Node versions, and relevant logs. Redact all API keys, tokens, and secrets before posting.
+      render: shell
