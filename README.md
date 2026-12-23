@@ -159,6 +159,17 @@ Capturas reales **Retina `2×` (`2880×1800`)** sobre el build de producción de
 
 ---
 
+## Decisiones de diseño y trade-offs
+
+| Decisión | Por qué se eligió | Trade-off aceptado y mitigación |
+| :--- | :--- | :--- |
+| **Separación Data Plane (Netty reactivo) / Control Plane (Spring Boot)** | Mantiene el overhead del gateway en **`8.4 ms p95`** aislado del tráfico administrativo. | Requiere invalidación coordinada de claves; resuelto con Valkey Pub/Sub en `< 2 s`. |
+| **PostgreSQL 18 `FORCE RLS` + rol `NOBYPASSRLS`** ([`ADRs`](docs/decisions/)) | Aislamiento estricto multi-tenant en el motor SQL con migraciones únicas. | Cada transacción exige contexto de organización; garantizado por guardas de sesión y tests. |
+| **Sliding Window atómico en Lua sobre Valkey 8** | Rate limiting distribuido sin *race conditions* entre réplicas del gateway. | Suma un salto de red local por petición; absorbido dentro del presupuesto de `8.4 ms p95`. |
+| **Telemetría asíncrona vía Valkey Streams (`telemetry-worker`)** | Protege el throughput bajo ráfagas sin acoplar escrituras de analítica al proxy. | Consistencia eventual de unos segundos en paneles de métricas. |
+
+---
+
 ## Módulos y referencia técnica
 
 1. **Registro de servicios** con validación Anti-SSRF y visibilidad pública/privada.
