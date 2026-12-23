@@ -92,7 +92,7 @@
 ## Recorrido visual
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Recorrido interactivo animado por APIForge" width="100%" />
+  <img src="docs/demo.webp" alt="Demostración en vivo 24-bit de APIForge ejecutando pruebas reales (Lua 429, SsrfGuard, SecretRedactor)" width="100%" />
 </p>
 
 ### Acceso Zero-Trust y seguridad desde el primer píxel
