@@ -91,6 +91,10 @@
 
 ## Visual Tour
 
+<p align="center">
+  <img src="docs/demo.webp" alt="APIForge 24-bit live test walkthrough (Valkey Lua 429, SsrfGuard, SecretRedactor)" width="100%" />
+</p>
+
 ### Zero-Trust Sign-In & Security from the First Pixel
 
 <p align="center">
@@ -156,6 +160,17 @@
 
 > [!NOTE]
 > **Included Infrastructure-as-Code (`infra/`):** Docker Compose profiles (`core` &amp; `observability`), non-root Dockerfiles, Grafana dashboards, **`k6`** load test scripts, Kubernetes HPA manifests, and Terraform modules ready for deployment.
+
+---
+
+## Architectural Design Trade-offs
+
+| Decision | Why It Was Chosen | Accepted Trade-off & Mitigation |
+| :--- | :--- | :--- |
+| **Data Plane (reactive Netty) / Control Plane (Spring Boot) split** | Keeps gateway overhead at **`8.4 ms p95`** isolated from admin traffic. | Requires coordinated key invalidation; solved with Valkey Pub/Sub in `< 2 s`. |
+| **PostgreSQL 18 `FORCE RLS` + `NOBYPASSRLS` role** ([`ADRs`](docs/decisions/)) | Strict multi-tenant isolation enforced inside SQL with unified migrations. | Every transaction requires org context; guaranteed by session guards and tests. |
+| **Atomic Sliding Window in Lua on Valkey 8** | Distributed rate limiting with zero race conditions across gateway replicas. | Adds one local network hop per request; absorbed within `8.4 ms p95`. |
+| **Async telemetry via Valkey Streams (`telemetry-worker`)** | Protects throughput under bursts without coupling analytics writes to proxy. | Brief eventual consistency of a few seconds on metrics dashboards. |
 
 ---
 
@@ -232,6 +247,50 @@ apiforge/
 ├── web/                # Admin Console + Developer Portal (React 19, Vite, Tailwind v4)
 ├── infra/              # Docker Compose, PostgreSQL roles, Grafana, k6, K8s, Terraform
 └── docs/               # en/, es/, decisions/ADR-001..005, SVGs, social-preview & screenshots
+```
+
+</details>
+
+---
+
+## Real-World Usage Scenarios
+
+<details open>
+<summary><strong>Scenario 1 — Multi-tenant isolation enforced by PostgreSQL 18 <code>FORCE RLS</code></strong></summary>
+
+```sql
+SET LOCAL app.current_org_id = 'org_acme_demo';
+SELECT id, name FROM services;
+-- Returns only 'org_acme_demo' rows; runtime role apiforge_app has NOBYPASSRLS.
+```
+
+</details>
+
+<details>
+<summary><strong>Scenario 2 — Burst stopped by atomic Valkey 8 Lua rate limit (<code>429 RFC 9457</code>)</strong></summary>
+
+```text
+req #1..#5 -> 200 OK (8.4 ms p95)
+req #6     -> 429 Too Many Requests (application/problem+json, X-RateLimit-Remaining: 0)
+```
+
+</details>
+
+<details>
+<summary><strong>Scenario 3 — Compromised API key revocation (<code>&lt; 2 s</code>) & <code>SecretRedactor</code></strong></summary>
+
+```text
+[control-api] key_revoked org=acme key_id=ak_91f4 pubsub=published
+[gateway]     401 Unauthorized Authorization=[REDACTED] X-API-Key=[REDACTED]
+```
+
+</details>
+
+<details>
+<summary><strong>Scenario 4 — Anti-SSRF block on cloud metadata endpoint (<code>169.254.169.254</code>)</strong></summary>
+
+```json
+{"type":"https://apiforge.local/errors/ssrf-blocked","title":"Upstream URL rejected by SsrfGuard","status":400,"detail":"Link-local metadata address 169.254.169.254 is prohibited."}
 ```
 
 </details>
