@@ -142,6 +142,14 @@
 
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/benchmarks-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/benchmarks-light.svg" />
+    <img alt="APIForge Data Plane latency overhead and multi-tenant isolation telemetry" src="docs/benchmarks-dark.svg" width="100%" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/tests-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/tests-light.svg" />
     <img alt="Visual summary of verified test suites in APIForge" src="docs/tests-dark.svg" width="100%" />

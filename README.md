@@ -142,6 +142,14 @@ Capturas reales **Retina `2×` (`2880×1800`)** sobre el build de producción de
 
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/benchmarks-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/benchmarks-light.svg" />
+    <img alt="Telemetría visual de latencia y aislamiento del Data Plane de APIForge" src="docs/benchmarks-dark.svg" width="100%" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/tests-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/tests-light.svg" />
     <img alt="Resumen visual de pruebas reales verificadas en APIForge" src="docs/tests-dark.svg" width="100%" />
