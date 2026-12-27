@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 220" width="1280" height="220" role="img" aria-label="APIForge 4-stage request workflow">
+  <style>
+    @keyframes flowDash { to { stroke-dashoffset: -28; } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .flow { stroke-dasharray: 5 9; animation: flowDash 1.8s linear infinite; }
+    .pulse { animation: pulseDot 2.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .flow, .pulse { animation: none; } }
+  </style>
+
   <rect width="1280" height="220" rx="20" fill="#090b10" stroke="#252b3b" stroke-width="1.2" />
   <text x="36" y="40" fill="#9aa6b8" font-family="ui-monospace, Menlo, monospace" font-size="11" letter-spacing="1.4">REQUEST PIPELINE · DATA PLANE TO PERSISTENCE</text>
 
@@ -9,7 +17,7 @@
     <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">X-Request-Id + L1 Caffeine</text>
     <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">Pub/Sub revoke &lt; 2s</text>
   </g>
-  <path d="M320 123 L342 123" stroke="#38bdf8" stroke-width="2" />
+  <path class="flow" d="M320 123 L342 123" stroke="#38bdf8" stroke-width="2" />
   <polygon points="342,118 350,123 342,128" fill="#38bdf8" />
 
   <g transform="translate(356, 62)">
@@ -19,7 +27,7 @@
     <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">Sliding Window Counter</text>
     <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">429 + Retry-After headers</text>
   </g>
-  <path d="M640 123 L662 123" stroke="#818cf8" stroke-width="2" />
+  <path class="flow" d="M640 123 L662 123" stroke="#818cf8" stroke-width="2" />
   <polygon points="662,118 670,123 662,128" fill="#818cf8" />
 
   <g transform="translate(676, 62)">
@@ -29,7 +37,7 @@
     <text x="20" y="88" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">Blocks RFC1918 &amp; metadata</text>
     <text x="20" y="106" fill="#9aa6b8" font-family="Inter, sans-serif" font-size="12">RFC 9457 error responses</text>
   </g>
-  <path d="M960 123 L982 123" stroke="#34d399" stroke-width="2" />
+  <path class="flow" d="M960 123 L982 123" stroke="#34d399" stroke-width="2" />
   <polygon points="982,118 990,123 982,128" fill="#34d399" />
 
   <g transform="translate(996, 62)">
